@@ -1,0 +1,425 @@
+{
+    "info": {
+        "name": "WeIntern Week 2 - Auth + Employee CRUD",
+        "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+        "description": "Run the requests in order (or use the Collection Runner). Postman's cookie jar stores the auth cookie automatically."
+    },
+    "variable": [
+        {
+            "key": "baseUrl",
+            "value": "http://localhost:5000/api"
+        },
+        {
+            "key": "uniq",
+            "value": ""
+        },
+        {
+            "key": "password",
+            "value": "Passw0rd123"
+        },
+        {
+            "key": "employeeId",
+            "value": ""
+        }
+    ],
+    "item": [
+        {
+            "name": "1. Register (201)",
+            "event": [
+                {
+                    "listen": "prerequest",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.collectionVariables.set('uniq', Date.now().toString());"
+                        ]
+                    }
+                },
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                            "pm.test('no password in response', () => pm.expect(pm.response.text()).to.not.include('password'));"
+                        ]
+                    }
+                }
+            ],
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                    }
+                ],
+                "body": {
+                    "mode": "raw",
+                    "raw": "{\n  \"username\": \"demo_{{uniq}}\",\n  \"email\": \"demo_{{uniq}}@example.com\",\n  \"password\": \"{{password}}\"\n}"
+                },
+                "url": "{{baseUrl}}/auth/register"
+            }
+        },
+        {
+            "name": "2. Register duplicate (409)",
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test('409 Conflict', () => pm.response.to.have.status(409));"
+                        ]
+                    }
+                }
+            ],
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                    }
+                ],
+                "body": {
+                    "mode": "raw",
+                    "raw": "{\n  \"username\": \"demo_{{uniq}}\",\n  \"email\": \"demo_{{uniq}}@example.com\",\n  \"password\": \"{{password}}\"\n}"
+                },
+                "url": "{{baseUrl}}/auth/register"
+            }
+        },
+        {
+            "name": "3. Register invalid input (400)",
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test('400 Bad Request', () => pm.response.to.have.status(400));"
+                        ]
+                    }
+                }
+            ],
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                    }
+                ],
+                "body": {
+                    "mode": "raw",
+                    "raw": "{\n  \"username\": \"a\",\n  \"email\": \"not-an-email\",\n  \"password\": \"123\"\n}"
+                },
+                "url": "{{baseUrl}}/auth/register"
+            }
+        },
+        {
+            "name": "4. Login wrong password (401)",
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test('401 Unauthorized', () => pm.response.to.have.status(401));"
+                        ]
+                    }
+                }
+            ],
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                    }
+                ],
+                "body": {
+                    "mode": "raw",
+                    "raw": "{\n  \"email\": \"demo_{{uniq}}@example.com\",\n  \"password\": \"WrongPass999\"\n}"
+                },
+                "url": "{{baseUrl}}/auth/login"
+            }
+        },
+        {
+            "name": "5. Login (200)",
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                            "pm.test('cookie set', () => pm.expect(pm.cookies.has('token')).to.be.true);"
+                        ]
+                    }
+                }
+            ],
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                    }
+                ],
+                "body": {
+                    "mode": "raw",
+                    "raw": "{\n  \"email\": \"demo_{{uniq}}@example.com\",\n  \"password\": \"{{password}}\"\n}"
+                },
+                "url": "{{baseUrl}}/auth/login"
+            }
+        },
+        {
+            "name": "6. Me (protected, 200)",
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test('200 OK', () => pm.response.to.have.status(200));"
+                        ]
+                    }
+                }
+            ],
+            "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/auth/me"
+            }
+        },
+        {
+            "name": "7. Create employee (201)",
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                            "pm.collectionVariables.set('employeeId', pm.response.json().employee.id);"
+                        ]
+                    }
+                }
+            ],
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                    }
+                ],
+                "body": {
+                    "mode": "raw",
+                    "raw": "{\n  \"name\": \"Riya Sen\",\n  \"department\": \"Engineering\",\n  \"role\": \"Backend Developer\",\n  \"salary\": 65000,\n  \"joinDate\": \"2025-07-01\"\n}"
+                },
+                "url": "{{baseUrl}}/employees"
+            }
+        },
+        {
+            "name": "8. Create employee invalid (400)",
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test('400 Bad Request', () => pm.response.to.have.status(400));"
+                        ]
+                    }
+                }
+            ],
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                    }
+                ],
+                "body": {
+                    "mode": "raw",
+                    "raw": "{\n  \"name\": \"\",\n  \"salary\": -5,\n  \"joinDate\": \"nope\"\n}"
+                },
+                "url": "{{baseUrl}}/employees"
+            }
+        },
+        {
+            "name": "9. List employees with search + sort (200)",
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                            "pm.test('has employees array', () => pm.expect(pm.response.json().employees).to.be.an('array'));"
+                        ]
+                    }
+                }
+            ],
+            "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                    "raw": "{{baseUrl}}/employees?search=riya&sortBy=salary&order=desc",
+                    "host": [
+                        "{{baseUrl}}"
+                    ],
+                    "path": [
+                        "employees"
+                    ],
+                    "query": [
+                        {
+                            "key": "search",
+                            "value": "riya"
+                        },
+                        {
+                            "key": "sortBy",
+                            "value": "salary"
+                        },
+                        {
+                            "key": "order",
+                            "value": "desc"
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "name": "10. Update employee (200)",
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                            "pm.test('salary updated', () => pm.expect(pm.response.json().employee.salary).to.eql(72000));"
+                        ]
+                    }
+                }
+            ],
+            "request": {
+                "method": "PUT",
+                "header": [
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                    }
+                ],
+                "body": {
+                    "mode": "raw",
+                    "raw": "{\n  \"name\": \"Riya Sen\",\n  \"department\": \"Engineering\",\n  \"role\": \"Senior Backend Developer\",\n  \"salary\": 72000,\n  \"joinDate\": \"2025-07-01\"\n}"
+                },
+                "url": "{{baseUrl}}/employees/{{employeeId}}"
+            }
+        },
+        {
+            "name": "11. Request with invalid Bearer token (401)",
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test('401 Unauthorized', () => pm.response.to.have.status(401));"
+                        ]
+                    }
+                }
+            ],
+            "request": {
+                "method": "GET",
+                "header": [
+                    {
+                        "key": "Authorization",
+                        "value": "Bearer this.is.not.valid"
+                    }
+                ],
+                "url": "{{baseUrl}}/employees"
+            }
+        },
+        {
+            "name": "12. Delete employee (200)",
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test('200 OK', () => pm.response.to.have.status(200));"
+                        ]
+                    }
+                }
+            ],
+            "request": {
+                "method": "DELETE",
+                "header": [],
+                "url": "{{baseUrl}}/employees/{{employeeId}}"
+            }
+        },
+        {
+            "name": "13. Delete same employee again (404)",
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test('404 Not Found', () => pm.response.to.have.status(404));"
+                        ]
+                    }
+                }
+            ],
+            "request": {
+                "method": "DELETE",
+                "header": [],
+                "url": "{{baseUrl}}/employees/{{employeeId}}"
+            }
+        },
+        {
+            "name": "14. Logout (200)",
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test('200 OK', () => pm.response.to.have.status(200));"
+                        ]
+                    }
+                }
+            ],
+            "request": {
+                "method": "POST",
+                "header": [],
+                "url": "{{baseUrl}}/auth/logout"
+            }
+        },
+        {
+            "name": "15. List employees after logout (401)",
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test('401 Unauthorized', () => pm.response.to.have.status(401));"
+                        ]
+                    }
+                }
+            ],
+            "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/employees"
+            }
+        }
+    ]
+}
